@@ -38,7 +38,10 @@ export function FacultyClassHub() {
   
   // Removed location.state?.tab effect since Next.js usePathname doesn't have state
 
-  const { classes, assignments, submissions, announcements, addAnnouncement, deleteAssignment, deleteAnnouncement } = useAppContext();
+  const { classes, assignments, submissions, announcements, addAnnouncement, deleteAssignment, deleteAnnouncement, resources, addResource } = useAppContext();
+
+  // Local state for resource upload
+  
 
   // Local state for students
   const [studentsList, setStudentsList] = useState(() => 
@@ -54,6 +57,7 @@ export function FacultyClassHub() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalType, setModalType] = useState<"Assignment" | "Quiz" | "Coding Assignment" | "Material">("Assignment");
   const [editingAssignment, setEditingAssignment] = useState<AssignmentItem | null>(null);
+  const [viewingAssignment, setViewingAssignment] = useState<AssignmentItem | null>(null);
 
   const [announcementText, setAnnouncementText] = useState("");
   const [announcementFile, setAnnouncementFile] = useState<File | null>(null);
@@ -166,13 +170,20 @@ export function FacultyClassHub() {
         >
           <Trash2 className="w-4 h-4" />
         </button>
-        <button
-          onClick={() => setEditingAssignment(item)}
-          className="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors opacity-0 group-hover:opacity-100"
-          title="Edit"
-        >
-          <MoreVertical className="w-4 h-4" />
-        </button>
+          <button
+            onClick={() => setViewingAssignment(item)}
+            className="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors opacity-0 group-hover:opacity-100"
+            title="View"
+          >
+            <Book className="w-4 h-4" />
+          </button>
+          <button
+            onClick={() => setEditingAssignment(item)}
+            className="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors opacity-0 group-hover:opacity-100"
+            title="Edit"
+          >
+            <MoreVertical className="w-4 h-4" />
+          </button>
       </div>
     );
   };
@@ -404,11 +415,41 @@ export function FacultyClassHub() {
             {/* Classwork */}
             {activeTab === "classwork" && (
               <div>
+                {/* Upload resources widget */}
+                
+
+                {/* Display resources */}
+                <div className="mb-10">
+                  <h3 className="text-sm font-bold uppercase tracking-wider text-slate-500 mb-4">Unit Learning Resources ({resources.filter(r => r.subject_id === (currentClass.id === 'c-hrm613' ? 'sub-hrm613' : currentClass.id)).length})</h3>
+                  {resources.filter(r => r.subject_id === (currentClass.id === 'c-hrm613' ? 'sub-hrm613' : currentClass.id)).length === 0 ? (
+                    <div className="text-center py-6 border-2 border-dashed border-gray-200 rounded-xl text-gray-400 text-sm bg-white">
+                      No learning resources uploaded yet. Use the widget above to upload.
+                    </div>
+                  ) : (
+                    <div className="grid md:grid-cols-2 gap-4">
+                      {resources.filter(r => r.subject_id === (currentClass.id === 'c-hrm613' ? 'sub-hrm613' : currentClass.id)).map((res: any) => (
+                        <div key={res.id} className="bg-white border border-slate-200 rounded-xl p-4 flex items-center justify-between shadow-sm">
+                          <div className="flex items-center gap-3">
+                            <div className="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                              <Book className="w-5 h-5" />
+                            </div>
+                            <div>
+                              <p className="font-semibold text-sm text-slate-800">{res.title}</p>
+                              <span className="text-xs font-semibold px-2 py-0.5 bg-indigo-100 text-indigo-700 rounded-full">{res.resource_type}</span>
+                            </div>
+                          </div>
+                          <span className="text-xs font-mono text-slate-400">{res.file_url}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
                 <div className="flex justify-between items-center mb-8">
-                  <h2 className="text-xl font-semibold text-gray-800">Course Content</h2>
+                  <h2 className="text-xl font-semibold text-gray-800">Course Assessments</h2>
                   <div className="relative group">
                     <button className="inline-flex items-center px-5 py-2.5 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 shadow-sm transition-all">
-                      <Plus className="w-4 h-4 mr-2" /> Create
+                      <Plus className="w-4 h-4 mr-2" /> Create Assessment
                     </button>
                     <div className="absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-xl border border-slate-200 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 py-1">
                       <button onClick={() => openCreateModal('Assignment')} className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-green-50 hover:text-green-700 flex items-center gap-3">
@@ -441,12 +482,6 @@ export function FacultyClassHub() {
                 </div>
 
                 <div className="space-y-10">
-                  <SectionGroup
-                    label="Materials"
-                    items={materials}
-                    emptyText="No materials posted yet"
-                    type="Material"
-                  />
                   <SectionGroup
                     label="Assignments"
                     items={assignmentItems}
@@ -704,6 +739,13 @@ export function FacultyClassHub() {
           onClose={() => setIsModalOpen(false)}
           classId={currentClass.id}
           initialType={modalType}
+        />
+      )}
+      {viewingAssignment && (
+        <AssignmentDetailModal
+          assignment={viewingAssignment}
+          onClose={() => setViewingAssignment(null)}
+          readOnly={true}
         />
       )}
 

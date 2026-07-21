@@ -107,7 +107,7 @@ export function StudentClassHub() {
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab") as "stream" | "classwork" | "people" | null;
   const [activeTab, setActiveTab] = useState<"stream" | "classwork" | "people">(tabParam || "stream");
-  const { classes, assignments, announcements, submissions } = useAppContext();
+  const { classes, assignments, announcements, submissions, resources } = useAppContext();
   const [joinOpen, setJoinOpen] = useState(false);
 
   // Update active tab when URL changes
@@ -252,33 +252,85 @@ export function StudentClassHub() {
             )}
 
             {/* ── CLASSWORK TAB ───────────────────────────────────────────────── */}
-            {activeTab === "classwork" && (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between mb-4">
-                  <h2 className="font-bold text-gray-900 text-lg">All Classwork</h2>
-                  <div className="flex items-center gap-2 text-xs text-slate-500">
-                    <span className="px-2 py-1 bg-slate-100 rounded-md font-medium">{classAssignments.length} items</span>
-                  </div>
-                </div>
+            {activeTab === "classwork" && (() => {
+              const unitSubmissions = submissions.filter(s => s.studentId === STUDENT_ID && classAssignments.some(a => a.id === s.assignmentId));
+              const hasSubmissions = unitSubmissions.length > 0;
+              const allSatisfactory = hasSubmissions && unitSubmissions.every(s => s.outcome === 'Satisfactory');
+              const anyNYS = unitSubmissions.some(s => s.outcome === 'Not Yet Satisfactory');
+              const anyResubmit = unitSubmissions.some(s => s.outcome === 'Requires Resubmission');
+              
+              let unitOutcome = "In Progress";
+              let outcomeColor = "bg-orange-50 text-orange-800 border-orange-200";
+              if (allSatisfactory) {
+                unitOutcome = "Satisfactory (S)";
+                outcomeColor = "bg-green-50 text-green-800 border-green-200";
+              } else if (anyNYS) {
+                unitOutcome = "Not Yet Satisfactory (NYS)";
+                outcomeColor = "bg-red-50 text-red-800 border-red-200";
+              } else if (anyResubmit) {
+                unitOutcome = "Requires Resubmission";
+                outcomeColor = "bg-amber-50 text-amber-800 border-amber-200";
+              }
 
-                {classAssignments.length === 0 ? (
-                  <div className="text-center py-16 bg-white border border-slate-200 rounded-2xl">
-                    <ListTodo className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-                    <h3 className="text-slate-600 font-semibold">No classwork yet</h3>
-                    <p className="text-slate-400 text-sm mt-1">Your teacher hasn't posted any assignments.</p>
+              const unitResources = resources.filter(r => r.subject_id === (currentClass.id === 'c-hrm613' ? 'sub-hrm613' : currentClass.id));
+
+              return (
+                <div className="space-y-6">
+                  {/* Cumulative Unit Outcome Card */}
+                  <div className={`p-5 rounded-2xl border ${outcomeColor} flex items-center justify-between shadow-sm`}>
+                    <div>
+                      <h3 className="text-xs font-bold uppercase tracking-wider opacity-75">Final Unit Outcome</h3>
+                      <p className="text-lg font-extrabold mt-0.5">{unitOutcome}</p>
+                    </div>
+                    <span className="text-xs font-semibold px-3 py-1 bg-white/40 rounded-full">Unit Code: {currentClass.subjectCode || "BSBHRM613"}</span>
                   </div>
-                ) : (
-                  classAssignments.map(item => {
-                    const mySubmission = submissions.find(
-                      s => s.assignmentId === item.id && s.studentId === STUDENT_ID
-                    );
-                    const submissionStatus = mySubmission
-                      ? (mySubmission.status === "graded" ? "graded" : "Submitted")
-                      : item.status;
-                    const statusMeta = getStatusMeta(submissionStatus, item.type);
-                    const isMaterial = item.type === "Material";
-                    const canEdit = !mySubmission && !isMaterial;
-                    const isGraded = mySubmission?.status === "graded";
+
+                  {/* Learning Materials & Resources List */}
+                  {unitResources.length > 0 && (
+                    <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+                      <h3 className="text-sm font-bold uppercase tracking-wider text-slate-500 mb-4">Unit Learning Materials</h3>
+                      <div className="grid md:grid-cols-2 gap-4">
+                        {unitResources.map((res: any) => (
+                          <div key={res.id} onClick={() => mockDownload(res.title)} className="border border-slate-100 hover:border-teal-300 hover:bg-teal-50/20 rounded-xl p-4 flex items-center justify-between cursor-pointer group transition-all">
+                            <div className="flex items-center gap-3">
+                              <div className="w-9 h-9 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center">
+                                <BookOpen className="w-5 h-5" />
+                              </div>
+                              <div>
+                                <p className="font-semibold text-sm text-slate-800 group-hover:text-teal-900 transition-colors">{res.title}</p>
+                                <span className="text-xs font-medium text-slate-400">{res.resource_type}</span>
+                              </div>
+                            </div>
+                            <Download className="w-4 h-4 text-slate-400 group-hover:text-teal-600 transition-colors" />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between">
+                    <h2 className="font-bold text-gray-900 text-lg">Unit Assessments & Tasks</h2>
+                    <span className="text-xs text-slate-500 bg-slate-100 px-2 py-1 rounded-md font-medium">{classAssignments.length} items</span>
+                  </div>
+
+                  {classAssignments.length === 0 ? (
+                    <div className="text-center py-16 bg-white border border-slate-200 rounded-2xl">
+                      <ListTodo className="w-10 h-10 text-slate-300 mx-auto mb-3" />
+                      <h3 className="text-slate-600 font-semibold">No classwork yet</h3>
+                      <p className="text-slate-400 text-sm mt-1">Your teacher hasn't posted any assignments.</p>
+                    </div>
+                  ) : (
+                    classAssignments.map(item => {
+                      const mySubmission = submissions.find(
+                        s => s.assignmentId === item.id && s.studentId === STUDENT_ID
+                      );
+                      const submissionStatus = mySubmission
+                        ? (mySubmission.status === "graded" ? "graded" : "Submitted")
+                        : item.status;
+                      const statusMeta = getStatusMeta(submissionStatus, item.type);
+                      const isMaterial = item.type === "Material";
+                      const canEdit = (!mySubmission || mySubmission.outcome === 'Requires Resubmission' || mySubmission.outcome === 'Not Yet Satisfactory') && !isMaterial;
+                      const isGraded = mySubmission?.status === "graded";
 
                     return (
                       <div
@@ -348,7 +400,7 @@ export function StudentClassHub() {
                   })
                 )}
               </div>
-            )}
+            )})()}
 
             {/* ── PEOPLE TAB ──────────────────────────────────────────────────── */}
             {activeTab === "people" && (

@@ -1,9 +1,10 @@
 "use client";
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 import {
   classes as initialClasses,
   assignments as initialAssignments,
   submittedStudents as initialSubmissions,
+  courseInfo as initialCourseInfo
 } from '../data/mockData';
 import type { QuizQuestion, TestCase, StudentSubmission } from '../data/mockData';
 
@@ -62,6 +63,7 @@ export type StudentNotification = {
 };
 
 interface AppContextType {
+  courseInfo: typeof initialCourseInfo;
   classes: ClassItem[];
   addClass: (newClass: Omit<ClassItem, 'id' | 'color' | 'lightColor' | 'textColor' | 'studentsCount'>) => void;
   updateClass: (id: string, updates: Partial<ClassItem>) => void;
@@ -71,7 +73,7 @@ interface AppContextType {
   updateAssignment: (id: string, updates: Partial<AssignmentItem>) => void;
   deleteAssignment: (id: string) => void;
   submissions: StudentSubmission[];
-  gradeSubmission: (submissionId: string, score: number, feedback: string) => void;
+  gradeSubmission: (submissionId: string, score: number, feedback: string, outcome: 'Satisfactory' | 'Not Yet Satisfactory' | 'Requires Resubmission') => void;
   addSubmission: (submission: Omit<StudentSubmission, 'id'>) => void;
   events: CalendarEvent[];
   addEvent: (event: Omit<CalendarEvent, 'id'>) => void;
@@ -84,18 +86,21 @@ interface AppContextType {
   setCreateModalOpen: (open: boolean) => void;
   joinedClassIds: string[];
   joinClass: (classId: string) => void;
+  resources: any[];
+  addResource: (newResource: { subject_id: string; title: string; file_url: string; resource_type: string }) => void;
 }
 
 const defaultContext: AppContextType = {
+  courseInfo: initialCourseInfo,
   classes: initialClasses,
   addClass: () => {},
   updateClass: () => {},
   deleteClass: () => {},
-  assignments: initialAssignments as AssignmentItem[],
+  assignments: [],
   addAssignment: () => {},
   updateAssignment: () => {},
   deleteAssignment: () => {},
-  submissions: initialSubmissions,
+  submissions: [],
   gradeSubmission: () => {},
   addSubmission: () => {},
   events: [],
@@ -109,15 +114,18 @@ const defaultContext: AppContextType = {
   setCreateModalOpen: () => {},
   joinedClassIds: [],
   joinClass: () => {},
+  resources: [],
+  addResource: () => {}
 };
 
 const AppContext = createContext<AppContextType>(defaultContext);
 
 export const AppProvider = ({ children }: { children: React.ReactNode }) => {
   const [classes, setClasses] = useState<ClassItem[]>(initialClasses);
-  const [joinedClassIds, setJoinedClassIds] = useState<string[]>(['c1', 'c2', 'c3']);
-  const [assignments, setAssignments] = useState<AssignmentItem[]>(initialAssignments as AssignmentItem[]);
-  const [submissions, setSubmissions] = useState<StudentSubmission[]>(initialSubmissions);
+  const [joinedClassIds, setJoinedClassIds] = useState<string[]>(['c-hrm613', 'c-ldr811', 'c-led803']);
+  const [assignments, setAssignments] = useState<AssignmentItem[]>([]);
+  const [submissions, setSubmissions] = useState<StudentSubmission[]>([]);
+  const [resources, setResources] = useState<any[]>([]);
   const [events, setEvents] = useState<CalendarEvent[]>([
     { id: 'h1', date: new Date('2026-10-31T00:00:00'), title: 'Diwali', note: 'Festival Holiday' },
     { id: 'h2', date: new Date('2026-12-25T00:00:00'), title: 'Christmas', note: 'Festival Holiday' },
@@ -126,43 +134,75 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
   const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([
     {
       id: 'ann1',
-      classId: 'c1',
-      author: 'Dr. Smith',
-      text: 'Welcome to the class! Please check out the introductory materials before our first session.',
-      attachments: [{ name: 'Syllabus_2026.pdf', type: 'PDF Document' }],
+      classId: 'c-hrm613',
+      author: 'Dr. Smith (Trainer)',
+      text: 'Welcome to BSBHRM613 - Contribute to L&D strategies. Please review the Learner Guide and PowerPoint materials posted below.',
+      attachments: [{ name: 'BSBHRM613_Learner_Guide.pdf', type: 'PDF Document' }],
       createdAt: new Date().toISOString()
     }
   ]);
-  const [notifications, setNotifications] = useState<StudentNotification[]>([
-    {
-      id: 'notif_seed1',
-      type: 'announcement',
-      title: 'New announcement from Dr. Smith',
-      message: 'Welcome to the class! Please check out the introductory materials before our first session.',
-      date: new Date().toISOString(),
-      read: false,
-      classId: 'c1',
-    },
-    {
-      id: 'notif_seed2',
-      type: 'new_assignment',
-      title: 'New Assignment: Assignment 1: Variables and Types',
-      message: 'Due: 2026-10-15',
-      date: new Date(Date.now() - 1000 * 60 * 30).toISOString(),
-      read: false,
-      classId: 'c1',
-    },
-    {
-      id: 'notif_seed3',
-      type: 'new_assignment',
-      title: 'New Assignment: Array Operations',
-      message: 'Due: 2026-10-20',
-      date: new Date(Date.now() - 1000 * 60 * 60).toISOString(),
-      read: true,
-      classId: 'c2',
-    },
-  ]);
+  const [notifications, setNotifications] = useState<StudentNotification[]>([]);
   const [isCreateModalOpen, setCreateModalOpen] = useState(false);
+
+  // Sync state with API endpoints
+  const fetchState = async () => {
+    try {
+      const resAssignments = await fetch('/api/assignments');
+      const dataAssignments = await resAssignments.json();
+      
+      // Adapt DB model back to frontend model (e.g. max_score to maxScore)
+      const mappedAssignments = dataAssignments.map((a: any) => ({
+        id: a.id,
+        classId: a.subject_id === 'sub-hrm613' ? 'c-hrm613' : a.subject_id,
+        title: a.title,
+        dueDate: a.due_date ? a.due_date.split('T')[0] : '',
+        type: a.type || 'Assignment',
+        status: 'Active',
+        description: a.description,
+        maxScore: a.max_score || 100,
+        questions: a.questions,
+        language: a.language,
+        testCases: a.testCases
+      }));
+      setAssignments(mappedAssignments);
+
+      const resSubmissions = await fetch('/api/submissions');
+      const dataSubmissions = await resSubmissions.json();
+      const mappedSubmissions = dataSubmissions.map((s: any) => ({
+        id: s.id,
+        assignmentId: s.assignment_id,
+        studentId: s.student_id,
+        studentName: s.student_name,
+        rollNo: s.roll_no,
+        submittedAt: s.submitted_at,
+        status: s.status,
+        score: s.grade,
+        feedback: s.feedback,
+        outcome: s.outcome,
+        plagiarism_score: s.plagiarism_score,
+        ai_likelihood: s.ai_likelihood,
+        ai_feedback_suggestions: s.ai_feedback_suggestions,
+        version: s.version || 1,
+        resubmission_history: s.resubmission_history || [],
+        file_url: s.file_url,
+        codeContent: s.code_content,
+        language: s.language,
+        quizAnswers: s.quiz_answers,
+        textResponse: s.text_response
+      }));
+      setSubmissions(mappedSubmissions);
+
+      const resResources = await fetch('/api/resources');
+      const dataResources = await resResources.json();
+      setResources(dataResources);
+    } catch (e) {
+      console.error("Error syncing with Next.js API Routes:", e);
+    }
+  };
+
+  useEffect(() => {
+    fetchState();
+  }, []);
 
   const addClass = (newClass: any) => {
     const colors = [
@@ -181,10 +221,6 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
 
   const deleteClass = (id: string) => {
     setClasses(prev => prev.filter(c => c.id !== id));
-    // Also remove related assignments and announcements?
-    setAssignments(prev => prev.filter(a => a.classId !== id));
-    setAnnouncements(prev => prev.filter(a => a.classId !== id));
-    setJoinedClassIds(prev => prev.filter(classId => classId !== id));
   };
 
   const joinClass = (classId: string) => {
@@ -193,44 +229,29 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
-  const addAssignment = (newAssignment: Omit<AssignmentItem, 'id'>) => {
-    const id = `a${Date.now()}`;
-    setAssignments([...assignments, { id, ...newAssignment }]);
-    // Auto-add calendar event if there's a due date
-    if (newAssignment.dueDate) {
-      const d = new Date(newAssignment.dueDate);
-      if (!isNaN(d.getTime())) {
-        setEvents(prev => [...prev, {
-          id: `ev${Date.now()}`,
-          date: d,
-          title: `Due: ${newAssignment.title}`,
-          note: `${newAssignment.type} due`,
-        }]);
+  const addAssignment = async (newAssignment: Omit<AssignmentItem, 'id'>) => {
+    try {
+      const res = await fetch('/api/assignments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subject_id: newAssignment.classId === 'c-hrm613' ? 'sub-hrm613' : newAssignment.classId,
+          faculty_id: 'fac-smith',
+          title: newAssignment.title,
+          description: newAssignment.description,
+          due_date: newAssignment.dueDate ? new Date(newAssignment.dueDate).toISOString() : null,
+          max_score: newAssignment.maxScore,
+          type: newAssignment.type,
+          questions: newAssignment.questions,
+          language: newAssignment.language,
+          testCases: newAssignment.testCases
+        })
+      });
+      if (res.ok) {
+        fetchState();
       }
-    }
-    // Fire student notification for new assignments and materials
-    if (newAssignment.type !== 'Material') {
-      setNotifications(prev => [{
-        id: `notif${Date.now()}`,
-        type: 'new_assignment',
-        title: `New ${newAssignment.type}: ${newAssignment.title}`,
-        message: newAssignment.dueDate ? `Due: ${newAssignment.dueDate}` : 'No due date',
-        date: new Date().toISOString(),
-        read: false,
-        classId: newAssignment.classId,
-        link: `/student/class/${newAssignment.classId}`,
-      }, ...prev]);
-    } else {
-      setNotifications(prev => [{
-        id: `notif${Date.now()}`,
-        type: 'announcement',
-        title: `New Material Posted: ${newAssignment.title}`,
-        message: newAssignment.description || 'New study material has been uploaded.',
-        date: new Date().toISOString(),
-        read: false,
-        classId: newAssignment.classId,
-        link: `/student/class/${newAssignment.classId}`,
-      }, ...prev]);
+    } catch (e) {
+      console.error(e);
     }
   };
 
@@ -242,12 +263,61 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     setAssignments(prev => prev.filter(a => a.id !== id));
   };
 
-  const gradeSubmission = (submissionId: string, score: number, feedback: string) => {
-    setSubmissions(prev =>
-      prev.map(s =>
-        s.id === submissionId ? { ...s, score, feedback, status: 'graded' as const } : s
-      )
-    );
+  const gradeSubmission = async (submissionId: string, score: number, feedback: string, outcome: 'Satisfactory' | 'Not Yet Satisfactory' | 'Requires Resubmission') => {
+    try {
+      const res = await fetch('/api/submissions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: submissionId,
+          grade: score,
+          feedback,
+          outcome,
+          isGrading: true
+        })
+      });
+      if (res.ok) {
+        fetchState();
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const addSubmission = async (submission: Omit<StudentSubmission, 'id'>) => {
+    try {
+      const res = await fetch('/api/submissions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          assignment_id: submission.assignmentId,
+          student_id: submission.studentId,
+          student_name: submission.studentName,
+          roll_no: submission.rollNo,
+          file_url: submission.files ? submission.files[0] : 'submission.pdf'
+        })
+      });
+      if (res.ok) {
+        fetchState();
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const addResource = async (newResource: { subject_id: string; title: string; file_url: string; resource_type: string }) => {
+    try {
+      const res = await fetch('/api/resources', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newResource)
+      });
+      if (res.ok) {
+        fetchState();
+      }
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   const addEvent = (event: Omit<CalendarEvent, 'id'>) => {
@@ -258,26 +328,10 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     const id = `ann${Date.now()}`;
     const announcement = { ...newAnnouncement, id, createdAt: new Date().toISOString() };
     setAnnouncements([announcement, ...announcements]);
-    
-    // Add notification for students
-    setNotifications(prev => [{
-      id: `notif${Date.now()}`,
-      type: 'announcement',
-      title: `New announcement from ${newAnnouncement.author}`,
-      message: newAnnouncement.text,
-      date: new Date().toISOString(),
-      read: false,
-      classId: newAnnouncement.classId,
-    }, ...prev]);
   };
 
   const deleteAnnouncement = (id: string) => {
     setAnnouncements(prev => prev.filter(a => a.id !== id));
-  };
-
-  const addSubmission = (submission: Omit<StudentSubmission, 'id'>) => {
-    const id = `sub${Date.now()}`;
-    setSubmissions(prev => [...prev, { id, ...submission }]);
   };
 
   const markNotificationRead = (id: string) => {
@@ -286,6 +340,7 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
 
   return (
     <AppContext.Provider value={{
+      courseInfo: initialCourseInfo,
       classes, addClass, updateClass, deleteClass,
       assignments, addAssignment, updateAssignment, deleteAssignment,
       submissions, gradeSubmission, addSubmission,
@@ -294,6 +349,7 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
       notifications, markNotificationRead,
       isCreateModalOpen, setCreateModalOpen,
       joinedClassIds, joinClass,
+      resources, addResource
     }}>
       {children}
     </AppContext.Provider>

@@ -971,11 +971,9 @@ function AssignmentView({ assignment, onSubmit, alreadySubmitted, submission, ma
                           {submission.score}<span className="text-xl text-slate-400">/{maxScore}</span>
                         </div>
                       )}
-                      {submission.score !== undefined && (
-                        <p className="text-sm text-slate-500 mt-1">
-                          {Math.round((submission.score / (maxScore || 100)) * 100)}%
-                        </p>
-                      )}
+                      <p className="text-xs font-bold px-2.5 py-1 bg-green-100 text-green-700 rounded-full mt-2 inline-block">
+                        Outcome: {submission.outcome || 'Satisfactory'}
+                      </p>
                     </div>
                     {submission.feedback && (
                       <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-left w-full">
@@ -1025,9 +1023,16 @@ function AssignmentView({ assignment, onSubmit, alreadySubmitted, submission, ma
             </div>
           ) : (
             <div className="flex flex-col gap-4 p-6">
+              {submission && (
+                <div className="bg-amber-50 border border-amber-200 p-4 rounded-xl text-amber-900 text-xs space-y-1">
+                  <p className="font-bold">⚠️ Action Required: Resubmission Requested (v{submission.version})</p>
+                  <p className="italic">Trainer Feedback: "{submission.feedback || "Please revise your work."}"</p>
+                </div>
+              )}
+
               <div>
                 <h3 className="font-bold text-gray-900 mb-0.5">Your Submission</h3>
-                <p className="text-xs text-slate-400">Draft auto-saved locally.</p>
+                <p className="text-xs text-slate-400">Submit a new version. Version history will be preserved.</p>
               </div>
 
               {/* Text response */}
@@ -1040,14 +1045,6 @@ function AssignmentView({ assignment, onSubmit, alreadySubmitted, submission, ma
                   rows={8}
                   className="w-full border border-slate-200 rounded-xl p-4 text-sm text-gray-800 resize-none focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-400 placeholder:text-slate-400 transition-colors"
                 />
-                <div className="flex items-center justify-between mt-1">
-                  <span className="text-xs text-slate-400">{response.length} chars</span>
-                  {response.length > 0 && (
-                    <span className="text-xs text-emerald-600 font-medium flex items-center gap-1">
-                      <CheckCircle2 className="w-3 h-3" /> Draft saved
-                    </span>
-                  )}
-                </div>
               </div>
 
               {/* File upload */}
@@ -1102,12 +1099,47 @@ function AssignmentView({ assignment, onSubmit, alreadySubmitted, submission, ma
                 disabled={!canSubmit}
                 className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-sm hover:shadow-md active:scale-[0.98]"
               >
-                <Send className="w-4 h-4" /> Submit Assignment
+                <Send className="w-4 h-4" /> Submit {submission ? `Revised Version (v${submission.version + 1})` : "Assignment"}
               </button>
 
               {!canSubmit && (
                 <p className="text-center text-xs text-slate-400">Add a text response or attach a file to submit.</p>
               )}
+            </div>
+          )}
+
+          {/* Submission Version Log */}
+          {submission && (
+            <div className="p-6 border-t border-slate-100 bg-slate-50/50">
+              <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-3">Version History Log</h4>
+              <div className="space-y-2">
+                <div className="bg-indigo-50 border border-indigo-150 p-3 rounded-xl">
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="font-bold text-indigo-800">Version {submission.version} (Active)</span>
+                    <span className="text-[10px] text-indigo-500 font-semibold">{submission.status === 'graded' ? 'Graded' : 'Pending Review'}</span>
+                  </div>
+                  <p className="text-[10px] text-slate-400 mt-1">Submitted: {new Date(submission.submittedAt).toLocaleString()}</p>
+                  {submission.outcome && (
+                    <p className="text-xs font-semibold text-slate-700 mt-1">Outcome: {submission.outcome}</p>
+                  )}
+                </div>
+
+                {submission.resubmission_history && submission.resubmission_history.map((h: any, idx: number) => (
+                  <div key={idx} className="bg-white border border-slate-200 p-3 rounded-xl opacity-75">
+                    <div className="flex justify-between items-center text-xs">
+                      <span className="font-semibold text-slate-700">Version {h.version}</span>
+                      <span className="text-[10px] text-slate-400 uppercase">{h.status}</span>
+                    </div>
+                    <p className="text-[10px] text-slate-400 mt-0.5">Submitted: {new Date(h.submittedAt).toLocaleString()}</p>
+                    {h.grade !== undefined && (
+                      <p className="text-[11px] text-slate-600 mt-1">Grade: {h.grade}/100 • Feedback: "{h.feedback || 'N/A'}"</p>
+                    )}
+                    {h.outcome && (
+                      <p className="text-[11px] font-semibold text-slate-600">Outcome: {h.outcome}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>
@@ -1129,7 +1161,7 @@ export function StudentAssignment() {
   const mySubmission = submissions.find(
     s => s.assignmentId === assignment?.id && s.studentId === STUDENT_ID
   );
-  const alreadySubmitted = !!mySubmission;
+  const alreadySubmitted = !!mySubmission && mySubmission.outcome !== 'Requires Resubmission' && mySubmission.outcome !== 'Not Yet Satisfactory';
 
   const handleSubmitAssignment = (text: string, files: string[]) => {
     addSubmission({

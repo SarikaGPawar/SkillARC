@@ -20,6 +20,7 @@ export function CreateWorksheetModal({ isOpen, onClose, classId, initialType }: 
   const [type, setType] = useState<CreateType>(initialType);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [openingDate, setOpeningDate] = useState('');
   const [dueDate, setDueDate] = useState('');
   const [dueTime, setDueTime] = useState('23:59');
   const [maxScore, setMaxScore] = useState(100);
@@ -40,6 +41,7 @@ export function CreateWorksheetModal({ isOpen, onClose, classId, initialType }: 
       setType(initialType);
       setTitle('');
       setDescription('');
+      setOpeningDate('');
       setDueDate('');
       setDueTime('23:59');
       setMaxScore(100);
@@ -72,7 +74,8 @@ export function CreateWorksheetModal({ isOpen, onClose, classId, initialType }: 
       ...(type === 'Material' && materialFiles.length > 0 ? { files: materialFiles } : {}),
       ...(type === 'Quiz' ? { questions, ...(timeLimit ? { timeLimit: Number(timeLimit) } : {}) } : {}),
       ...(type === 'Coding Assignment' ? { testCases, language } : {}),
-    });
+      openingDate: openingDate || null
+    } as any);
     onClose();
   };
 
@@ -492,9 +495,23 @@ export function CreateWorksheetModal({ isOpen, onClose, classId, initialType }: 
               )}
             </div>
 
-            {/* Due date + Max score row */}
+            {/* Opening date + Due date row */}
             {type !== 'Material' && (
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-3 gap-4">
+                {/* Opening date */}
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                    <Clock className="w-3.5 h-3.5 inline mr-1 text-gray-400" />
+                    Opening Date
+                  </label>
+                  <input
+                    type="date"
+                    value={openingDate}
+                    onChange={e => setOpeningDate(e.target.value)}
+                    className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-400 outline-none transition-colors cursor-pointer"
+                  />
+                </div>
+
                 {/* Due date */}
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-1.5">
@@ -504,7 +521,7 @@ export function CreateWorksheetModal({ isOpen, onClose, classId, initialType }: 
                   <input
                     type="date"
                     value={dueDate}
-                    min={TODAY}
+                    min={openingDate || TODAY}
                     onChange={e => setDueDate(e.target.value)}
                     className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-400 outline-none transition-colors cursor-pointer"
                   />

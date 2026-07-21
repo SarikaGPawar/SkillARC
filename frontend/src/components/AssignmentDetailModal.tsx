@@ -7,9 +7,10 @@ import type { AssignmentItem, QuizQuestion, TestCase } from '../context/AppConte
 interface Props {
   assignment: AssignmentItem;
   onClose: () => void;
+  readOnly?: boolean;
 }
 
-export function AssignmentDetailModal({ assignment, onClose }: Props) {
+export function AssignmentDetailModal({ assignment, onClose, readOnly = false }: Props) {
   const { updateAssignment } = useAppContext();
 
   const [title, setTitle] = useState(assignment.title);
@@ -74,6 +75,7 @@ export function AssignmentDetailModal({ assignment, onClose }: Props) {
                 type="text"
                 value={title}
                 onChange={e => setTitle(e.target.value)}
+                disabled={readOnly}
                 className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 outline-none text-gray-900"
               />
             </div>
@@ -86,6 +88,7 @@ export function AssignmentDetailModal({ assignment, onClose }: Props) {
                   type="date"
                   value={dueDate}
                   onChange={e => setDueDate(e.target.value)}
+                  disabled={readOnly}
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 outline-none text-gray-900"
                 />
               </div>
@@ -100,6 +103,7 @@ export function AssignmentDetailModal({ assignment, onClose }: Props) {
                 type="number"
                 value={maxScore}
                 onChange={e => setMaxScore(Number(e.target.value))}
+                disabled={readOnly}
                 className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 outline-none"
               />
             </div>
@@ -115,6 +119,7 @@ export function AssignmentDetailModal({ assignment, onClose }: Props) {
                 rows={6}
                 value={description}
                 onChange={e => setDescription(e.target.value)}
+                disabled={readOnly}
                 className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 outline-none resize-none text-gray-800"
               />
             </div>
@@ -141,16 +146,19 @@ export function AssignmentDetailModal({ assignment, onClose }: Props) {
                         nq[qi] = { ...nq[qi], q: e.target.value };
                         setQuestions(nq);
                       }}
+                      disabled={readOnly}
                       placeholder="Question text"
                       className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-indigo-500 outline-none text-gray-800"
                     />
-                    <button
-                      type="button"
-                      onClick={() => setQuestions(questions.filter((_, i) => i !== qi))}
-                      className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {!readOnly && (
+                      <button
+                        type="button"
+                        onClick={() => setQuestions(questions.filter((_, i) => i !== qi))}
+                        className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                   <div className="pl-9 space-y-2">
                     {q.options.map((opt, oi) => (
@@ -159,6 +167,7 @@ export function AssignmentDetailModal({ assignment, onClose }: Props) {
                           type="radio"
                           name={`q-${qi}-ans`}
                           checked={q.answer === oi}
+                          disabled={readOnly}
                           onChange={() => {
                             const nq = [...questions];
                             nq[qi] = { ...nq[qi], answer: oi };
@@ -176,6 +185,7 @@ export function AssignmentDetailModal({ assignment, onClose }: Props) {
                             nq[qi] = { ...nq[qi], options: opts };
                             setQuestions(nq);
                           }}
+                          disabled={readOnly}
                           placeholder={`Option ${oi + 1}`}
                           className={`flex-1 border rounded-lg px-3 py-1.5 text-sm outline-none ${
                             q.answer === oi
@@ -183,7 +193,7 @@ export function AssignmentDetailModal({ assignment, onClose }: Props) {
                               : 'border-gray-300 focus:border-indigo-400'
                           }`}
                         />
-                        {q.options.length > 2 && (
+                        {!readOnly && q.options.length > 2 && (
                           <button
                             type="button"
                             onClick={() => {
@@ -199,27 +209,31 @@ export function AssignmentDetailModal({ assignment, onClose }: Props) {
                         )}
                       </div>
                     ))}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const nq = [...questions];
-                        nq[qi] = { ...nq[qi], options: [...nq[qi].options, ''] };
-                        setQuestions(nq);
-                      }}
-                      className="text-xs text-indigo-600 font-medium hover:underline flex items-center mt-1"
-                    >
-                      <Plus className="w-3 h-3 mr-1" /> Add Option
-                    </button>
+                    {!readOnly && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nq = [...questions];
+                          nq[qi] = { ...nq[qi], options: [...nq[qi].options, ''] };
+                          setQuestions(nq);
+                        }}
+                        className="text-xs text-indigo-600 font-medium hover:underline flex items-center mt-1"
+                      >
+                        <Plus className="w-3 h-3 mr-1" /> Add Option
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
-              <button
-                type="button"
-                onClick={() => setQuestions([...questions, { q: '', options: ['', ''], answer: 0 }])}
-                className="w-full py-2.5 border-2 border-dashed border-gray-300 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 hover:border-indigo-300 flex items-center justify-center transition-colors"
-              >
-                <Plus className="w-4 h-4 mr-2" /> Add Question
-              </button>
+              {!readOnly && (
+                <button
+                  type="button"
+                  onClick={() => setQuestions([...questions, { q: '', options: ['', ''], answer: 0 }])}
+                  className="w-full py-2.5 border-2 border-dashed border-gray-300 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 hover:border-indigo-300 flex items-center justify-center transition-colors"
+                >
+                  <Plus className="w-4 h-4 mr-2" /> Add Question
+                </button>
+              )}
             </div>
           )}
 
@@ -229,9 +243,10 @@ export function AssignmentDetailModal({ assignment, onClose }: Props) {
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Problem Statement</label>
                 <textarea
-                  rows={5}
+                  rows={6}
                   value={description}
                   onChange={e => setDescription(e.target.value)}
+                  disabled={readOnly}
                   className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 outline-none resize-none text-gray-800"
                 />
               </div>
@@ -311,12 +326,14 @@ export function AssignmentDetailModal({ assignment, onClose }: Props) {
           >
             Cancel
           </button>
-          <button
-            onClick={handleSave}
-            className="px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg shadow-sm transition-colors flex items-center gap-2"
-          >
-            <Save className="w-4 h-4" /> Save Changes
-          </button>
+          {!readOnly && (
+            <button
+              onClick={handleSave}
+              className="px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg shadow-sm transition-colors flex items-center gap-2"
+            >
+              <Save className="w-4 h-4" /> Save Changes
+            </button>
+          )}
         </div>
       </div>
     </div>

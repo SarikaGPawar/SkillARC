@@ -1,0 +1,252 @@
+{
+  "assignments": [
+    {
+      "id": "a-hrm613-1",
+      "subject_id": "sub-hrm613",
+      "faculty_id": "fac-smith",
+      "title": "Assessment Task 1: Learning & Development Strategy Plan",
+      "description": "Develop a comprehensive learning and development strategy plan for a case study organization. Follow the guidelines in the assessor guide and make sure to detail all critical milestones.",
+      "due_date": "2026-10-15T23:59:00.000Z",
+      "created_at": "2026-07-20T16:22:35.188Z",
+      "updated_at": "2026-07-20T16:22:35.188Z",
+      "max_score": 100,
+      "type": "Assignment"
+    },
+    {
+      "id": "a-hrm613-2",
+      "subject_id": "sub-hrm613",
+      "faculty_id": "fac-smith",
+      "title": "Assessment Task 2: Implement and Evaluate L&D Programs",
+      "description": "Create an implementation plan and evaluation matrix for the proposed L&D programs. Identify KPIs and feedback collection methods.",
+      "due_date": "2026-11-01T23:59:00.000Z",
+      "created_at": "2026-07-20T16:22:35.188Z",
+      "updated_at": "2026-07-20T16:22:35.188Z",
+      "max_score": 100,
+      "type": "Assignment"
+    },
+    {
+      "id": "a-1784564960038",
+      "subject_id": "sub-hrm613",
+      "faculty_id": "fac-smith",
+      "title": "assignment 1",
+      "description": "write a short note on software testing",
+      "due_date": "2026-07-30T18:29:00.000Z",
+      "created_at": "2026-07-20T16:29:20.038Z",
+      "updated_at": "2026-07-20T16:29:20.038Z",
+      "max_score": 100,
+      "type": "Assignment"
+    },
+    {
+      "id": "a-1784565128360",
+      "subject_id": "sub-hrm613",
+      "faculty_id": "fac-smith",
+      "title": "QUIZ 1",
+      "description": "",
+      "due_date": "2026-07-22T18:29:00.000Z",
+      "created_at": "2026-07-20T16:32:08.360Z",
+      "updated_at": "2026-07-20T16:32:08.360Z",
+      "max_score": 100,
+      "type": "Quiz",
+      "questions": [
+        {
+          "q": "HLD stands for",
+          "options": [
+            "High level design",
+            "hyper level design",
+            "higher order design"
+          ],
+          "answer": 0
+        }
+      ]
+    },
+    {
+      "id": "a-1784565256797",
+      "subject_id": "sub-hrm613",
+      "faculty_id": "fac-smith",
+      "title": "implement the stack deletion operation using java",
+      "description": "perform deletion operation using stack",
+      "due_date": "2026-07-25T18:29:00.000Z",
+      "created_at": "2026-07-20T16:34:16.797Z",
+      "updated_at": "2026-07-20T16:34:16.797Z",
+      "max_score": 100,
+      "type": "Coding Assignment",
+      "language": "all",
+      "testCases": [
+        {
+          "input": "[1,2,3,4,5,6]",
+          "output": "[1,3,4,5,6]"
+        }
+      ]
+    },
+    {
+      "id": "a-1784565299689",
+      "subject_id": "sub-hrm613",
+      "faculty_id": "fac-smith",
+      "title": "Assignment 1",
+      "description": "write a short note on software testing",
+      "due_date": "2026-07-20T16:34:59.689Z",
+      "created_at": "2026-07-20T16:34:59.689Z",
+      "updated_at": "2026-07-20T16:34:59.689Z",
+      "max_score": 100,
+      "type": "Assignment"
+    },
+    {
+      "id": "a-1784565346019",
+      "subject_id": "sub-hrm613",
+      "faculty_id": "fac-smith",
+      "title": "software testing",
+      "description": "write a short note on software testing",
+      "due_date": "2026-07-20T16:35:46.019Z",
+      "created_at": "2026-07-20T16:35:46.019Z",
+      "updated_at": "2026-07-20T16:35:46.019Z",
+      "max_score": 100,
+      "type": "Assignment"
+    },
+    {
+      "id": "a-1784610761206",
+      "subject_id": "sub-hrm613",
+      "faculty_id": "fac-smith",
+      "title": "learner guide",
+      "description": "",
+      "due_date": "2026-07-21T05:12:41.206Z",
+      "created_at": "2026-07-21T05:12:41.206Z",
+      "updated_at": "2026-07-21T05:12:41.206Z",
+      "max_score": 100,
+      "type": "Material"
+    }
+  ],
+  "submissions": [
+    {
+      "id": "sub-alex-1",
+      "assignment_id": "a-hrm613-1",
+      "student_id": "s1",
+      "student_name": "Alex Johnson",
+      "roll_no": "CS101-042",
+      "file_url": "assessment_task1_draft_v1.pdf",
+      "submitted_at": "2026-07-17T16:22:35.188Z",
+      "status": "graded",
+      "version": 1,
+      "resubmission_history": [],
+      "grade": 92,
+      "updated_at": "2026-07-20T16:36:35.309Z"
+    },
+    {
+      "id": "sub-1784565800704",
+      "assignment_id": "a-1784565128360",
+      "student_id": "s1",
+      "student_name": "Alex Johnson",
+      "roll_no": "CS101-042",
+      "file_url": "submission.pdf",
+      "submitted_at": "2026-07-21T05:30:29.571Z",
+      "status": "pending",
+      "version": 2,
+      "plagiarism_score": 10,
+      "ai_likelihood": 1,
+      "ai_feedback_suggestions": {
+        "criteria": [
+          {
+            "name": "Criterion 1: L&D Strategy Alignment",
+            "score": "Satisfactory",
+            "comments": "L&D objectives are clearly aligned with business goals."
+          },
+          {
+            "name": "Criterion 2: Methodology & Implementation",
+            "score": "Satisfactory",
+            "comments": "Implementation timeline is detailed with distinct phases."
+          },
+          {
+            "name": "Criterion 3: Evaluation & KPI Framework",
+            "score": "Satisfactory",
+            "comments": "KPIs are measurable, but could benefit from more quantitative targets."
+          }
+        ],
+        "overall_recommendation": "Satisfactory",
+        "draft_feedback": "AI Review Summary: Excellent v2 submission. The L&D strategy is comprehensively defined. Recommended score: 90/100. Plagiarism: 10%. AI Likelihood: 1%."
+      },
+      "resubmission_history": [
+        {
+          "version": 1,
+          "file_url": "submission.pdf",
+          "submitted_at": "2026-07-20T16:43:20.704Z",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "sub-1784611797313",
+      "assignment_id": "a-hrm613-2",
+      "student_id": "s1",
+      "student_name": "Alex Johnson",
+      "roll_no": "CS101-042",
+      "file_url": "ChatGPT Image Jul 17, 2026, 08_52_55 PM.png",
+      "submitted_at": "2026-07-21T05:29:57.313Z",
+      "status": "graded",
+      "version": 1,
+      "plagiarism_score": 0,
+      "ai_likelihood": 0,
+      "ai_feedback_suggestions": {
+        "criteria": [
+          {
+            "name": "Criterion 1: L&D Strategy Alignment",
+            "score": "Satisfactory",
+            "comments": "L&D objectives are clearly aligned with business goals."
+          },
+          {
+            "name": "Criterion 2: Methodology & Implementation",
+            "score": "Requires Resubmission",
+            "comments": "Implementation timeline is missing major milestones."
+          },
+          {
+            "name": "Criterion 3: Evaluation & KPI Framework",
+            "score": "Not Yet Satisfactory",
+            "comments": "KPIs are generic and not aligned with L&D objectives."
+          }
+        ],
+        "overall_recommendation": "Requires Resubmission",
+        "draft_feedback": "AI Review Summary: First draft shows good core intent. However, Criterion 2 & 3 need further detail. Recommended score: 45/100. Plagiarism: 0%. AI Likelihood: 0%."
+      },
+      "resubmission_history": [],
+      "grade": 92,
+      "updated_at": "2026-07-21T06:05:39.155Z"
+    }
+  ],
+  "resources": [
+    {
+      "id": "res-hrm613-guide",
+      "subject_id": "sub-hrm613",
+      "faculty_id": "fac-smith",
+      "title": "BSBHRM613 Learner Guide",
+      "file_url": "BSBHRM613_Learner_Guide.pdf",
+      "uploaded_at": "2026-07-20T16:22:35.188Z",
+      "resource_type": "Learner Guide"
+    },
+    {
+      "id": "res-hrm613-ppt",
+      "subject_id": "sub-hrm613",
+      "faculty_id": "fac-smith",
+      "title": "BSBHRM613 PowerPoint Presentation",
+      "file_url": "BSBHRM613_Lecture_Slides.pptx",
+      "uploaded_at": "2026-07-20T16:22:35.188Z",
+      "resource_type": "PowerPoint"
+    },
+    {
+      "id": "res-hrm613-marking",
+      "subject_id": "sub-hrm613",
+      "faculty_id": "fac-smith",
+      "title": "BSBHRM613 Assessor & Marking Guide",
+      "file_url": "BSBHRM613_Marking_Guide.pdf",
+      "uploaded_at": "2026-07-20T16:22:35.188Z",
+      "resource_type": "Supporting Resources"
+    },
+    {
+      "id": "res-1784564675733",
+      "subject_id": "sub-hrm613",
+      "faculty_id": "fac-smith",
+      "title": "BSBHRM613",
+      "file_url": "PPT MODULE 1",
+      "uploaded_at": "2026-07-20T16:24:35.733Z",
+      "resource_type": "PowerPoint"
+    }
+  ],
+  "online_sessions": []
+}
