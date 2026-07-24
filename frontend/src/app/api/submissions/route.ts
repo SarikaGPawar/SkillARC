@@ -42,6 +42,16 @@ export async function POST(request: Request) {
       }
 
       const existing = db.submissions[submissionIndex];
+      const assignment = db.assignments?.find(a => a.id === existing.assignment_id);
+      
+      if (grade !== undefined) {
+        const numGrade = Number(grade);
+        const maxScore = assignment?.max_score ?? 100;
+        if (numGrade > maxScore || numGrade < 0) {
+          return NextResponse.json({ error: `Grade cannot exceed max score of ${maxScore} or be negative.` }, { status: 400 });
+        }
+      }
+
       const updated = {
         ...existing,
         grade: grade !== undefined ? Number(grade) : existing.grade,
@@ -64,10 +74,29 @@ export async function POST(request: Request) {
     let finalSubmission: Submission;
 
     if (existingIndex !== -1) {
-      // Existing submission - perform version control
       const existing = db.submissions[existingIndex];
-      
-      // Save current state to history
+      const assignment = db.assignments?.find(a => a.id === assignment_id);
+      const isPastDueDate = assignment && assignment.due_date ? new Date(assignment.due_date) < new Date() : false;
+      const isResubmissionRequested = existing.outcome === 'Requires Resubmission' || existing.outcome === 'Not Yet Satisfactory';
+
+      if (!isResubmissionRequested && isPastDueDate) {
+        return NextResponse.json({ error: 'Multiple submissions are not allowed after the due date.' }, { status: 403 });
+      }
+
+      if (!isResubmissionRequested && !isPastDueDate) {
+        // Replace previous submission
+        finalSubmission = {
+          ...existing,
+          file_url: file_url || existing.file_url,
+          submitted_at: new Date().toISOString(),
+          status: 'pending',
+          grade: undefined,
+          feedback: undefined,
+          outcome: undefined
+        };
+        db.submissions[existingIndex] = finalSubmission;
+      } else {
+        // Resubmission requested - perform version control
       const historyItem = {
         version: existing.version,
         file_url: existing.file_url,
@@ -110,7 +139,8 @@ export async function POST(request: Request) {
         resubmission_history: [...(existing.resubmission_history || []), historyItem]
       };
 
-      db.submissions[existingIndex] = finalSubmission;
+        db.submissions[existingIndex] = finalSubmission;
+      }
     } else {
       // First time submission
       const plagiarism_score = Math.floor(Math.random() * 8); 

@@ -213,15 +213,29 @@ function QueueEvaluationView({
 
   const [scoreInput, setScoreInput] = useState("");
   const [feedback, setFeedback] = useState("");
+  const [scoreError, setScoreError] = useState("");
+
+  const maxScore = assignment.maxScore ?? 100;
+  
+  const handleScoreChange = (val: string) => {
+    setScoreInput(val);
+    if (val !== "" && Number(val) > maxScore) {
+      setScoreError(`Score cannot exceed maximum of ${maxScore}`);
+    } else if (val !== "" && Number(val) < 0) {
+      setScoreError("Score cannot be negative");
+    } else {
+      setScoreError("");
+    }
+  };
 
   useEffect(() => {
     if (current) {
       setScoreInput(current.score != null ? String(current.score) : "");
       setFeedback(current.feedback ?? "");
+      setScoreError("");
     }
   }, [current?.id]);
 
-  const maxScore = assignment.maxScore ?? 100;
   const isCoding = assignment.type === 'Coding Assignment';
 
   const quickGrades = [
@@ -233,8 +247,8 @@ function QueueEvaluationView({
   ];
 
   const handleSaveAndNext = () => {
-    if (!current || !scoreInput) return;
-    gradeSubmission(current.id, Number(scoreInput), feedback);
+    if (!current || !scoreInput || scoreError) return;
+    gradeSubmission(current.id, Number(scoreInput), feedback, 'Satisfactory');
     setSubs(prev => prev.map(s => s.id === current.id ? { ...s, status: 'graded' as const, score: Number(scoreInput), feedback } : s));
     const nextIdx = currentIdx + 1;
     if (nextIdx < queueList.length) {
@@ -257,6 +271,7 @@ function QueueEvaluationView({
     setSubs(prev => prev.map(s => s.id === current.id ? { ...s, status: 'pending' as const, score: undefined, feedback: '' } : s));
     setScoreInput("");
     setFeedback("");
+    setScoreError("");
   };
 
   useEffect(() => {
@@ -427,11 +442,14 @@ function QueueEvaluationView({
                         type="number"
                         placeholder={`0 – ${maxScore}`}
                         value={scoreInput}
-                        onChange={e => setScoreInput(e.target.value)}
+                        onChange={e => handleScoreChange(e.target.value)}
                         min={0}
                         max={maxScore}
-                        className="w-full text-2xl font-bold text-gray-900 border-2 border-gray-200 rounded-xl p-3 focus:border-indigo-500 focus:ring-0 outline-none transition-colors"
+                        className={`w-full text-2xl font-bold text-gray-900 border-2 rounded-xl p-3 focus:ring-0 outline-none transition-colors ${
+                          scoreError ? 'border-red-400 focus:border-red-500' : 'border-gray-200 focus:border-indigo-500'
+                        }`}
                       />
+                      {scoreError && <p className="text-red-500 text-xs mt-1 font-semibold">{scoreError}</p>}
                     </div>
                     <div className="w-44">
                       <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Percentage</label>
@@ -449,7 +467,7 @@ function QueueEvaluationView({
                       {quickGrades.map(q => (
                         <button
                           key={q.label}
-                          onClick={() => setScoreInput(q.value.toString())}
+                          onClick={() => handleScoreChange(q.value.toString())}
                           className={`flex-1 py-2.5 rounded-lg text-sm font-bold transition-colors border ${
                             scoreInput === String(q.value)
                               ? 'bg-indigo-600 text-white border-indigo-600'
@@ -480,7 +498,7 @@ function QueueEvaluationView({
                 <div className="flex gap-2">
                   <button
                     onClick={handleSaveAndNext}
-                    disabled={!scoreInput}
+                    disabled={!scoreInput || !!scoreError}
                     className="flex items-center px-5 py-2.5 bg-green-600 hover:bg-green-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold rounded-xl shadow-sm transition-colors"
                   >
                     <Check className="w-4 h-4 mr-2" /> Save & Next

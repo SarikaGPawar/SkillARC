@@ -31,7 +31,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { subject_id, faculty_id, title, description, due_date, max_score, type, questions, language, testCases } = body;
+    const { subject_id, faculty_id, title, description, due_date, max_score, type, questions, language, testCases, files } = body;
 
     const newAssignment = {
       id: `a-${Date.now()}`,
@@ -46,7 +46,8 @@ export async function POST(request: Request) {
       type: type || 'Assignment',
       questions,
       language,
-      testCases
+      testCases,
+      files
     };
 
     if (supabase) {
@@ -59,7 +60,8 @@ export async function POST(request: Request) {
           description: newAssignment.description,
           due_date: newAssignment.due_date,
           created_at: newAssignment.created_at,
-          updated_at: newAssignment.updated_at
+          updated_at: newAssignment.updated_at,
+          files: newAssignment.files
         }])
         .select();
       if (!error && data && data.length > 0) {
@@ -72,6 +74,31 @@ export async function POST(request: Request) {
     db.assignments.push(newAssignment);
     writeDb(db);
     return NextResponse.json(newAssignment);
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const id = searchParams.get('id');
+    
+    if (!id) {
+      return NextResponse.json({ error: 'Assignment ID is required' }, { status: 400 });
+    }
+
+    if (supabase) {
+      const { error } = await supabase.from('assignments').delete().eq('id', id);
+      if (!error) return NextResponse.json({ success: true });
+    }
+
+    // Fallback
+    const db = readDb();
+    db.assignments = db.assignments.filter((a: any) => a.id !== id);
+    writeDb(db);
+    
+    return NextResponse.json({ success: true });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }

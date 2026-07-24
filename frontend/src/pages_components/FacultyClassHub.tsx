@@ -470,13 +470,7 @@ export function FacultyClassHub() {
                         </div>
                         Coding Assignment
                       </button>
-                      <div className="border-t border-slate-100 my-1"></div>
-                      <button onClick={() => openCreateModal('Material')} className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-amber-50 hover:text-amber-700 flex items-center gap-3">
-                        <div className="w-7 h-7 bg-amber-100 text-amber-600 rounded-lg flex items-center justify-center flex-shrink-0">
-                          <Book className="w-3.5 h-3.5" />
-                        </div>
-                        Material
-                      </button>
+
                     </div>
                   </div>
                 </div>

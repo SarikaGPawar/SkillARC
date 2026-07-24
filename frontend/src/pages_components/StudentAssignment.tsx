@@ -937,15 +937,19 @@ function AssignmentView({ assignment, onSubmit, alreadySubmitted, submission, ma
                 <div className="mt-5">
                   <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Attachments</h3>
                   <div className="space-y-2">
-                    {assignment.files.map((f: string, i: number) => (
-                      <a key={i} href={f.startsWith('http') ? f : `#`} onClick={f.startsWith('http') ? undefined : (e) => { e.preventDefault(); mockDownload(f); }} target={f.startsWith('http') ? "_blank" : undefined} rel="noopener noreferrer" className="flex items-center gap-3 p-3 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer group">
+                    {assignment.files.map((f: any, i: number) => {
+                      const isString = typeof f === 'string';
+                      const name = isString ? f : f.name;
+                      const isHttp = isString && f.startsWith('http');
+                      return (
+                      <a key={i} href={isHttp ? f : `#`} onClick={isHttp ? undefined : (e) => { e.preventDefault(); mockDownload(f); }} target={isHttp ? "_blank" : undefined} rel="noopener noreferrer" className="flex items-center gap-3 p-3 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer group">
                         <div className="w-9 h-9 bg-red-100 rounded-lg flex items-center justify-center flex-shrink-0">
                           <FileText className="w-4 h-4 text-red-600" />
                         </div>
-                        <span className="text-sm font-medium text-gray-800 flex-1">{f}</span>
+                        <span className="text-sm font-medium text-gray-800 flex-1">{name}</span>
                         <Download className="w-4 h-4 text-slate-300 group-hover:text-slate-600 transition-colors" />
                       </a>
-                    ))}
+                    )})}
                   </div>
                 </div>
               )}
@@ -1161,7 +1165,10 @@ export function StudentAssignment() {
   const mySubmission = submissions.find(
     s => s.assignmentId === assignment?.id && s.studentId === STUDENT_ID
   );
-  const alreadySubmitted = !!mySubmission && mySubmission.outcome !== 'Requires Resubmission' && mySubmission.outcome !== 'Not Yet Satisfactory';
+  const isPastDueDate = assignment?.dueDate ? new Date(assignment.dueDate) < new Date() : false;
+  const isResubmissionRequested = mySubmission?.outcome === 'Requires Resubmission' || mySubmission?.outcome === 'Not Yet Satisfactory';
+  
+  const alreadySubmitted = !!mySubmission && (isPastDueDate ? !isResubmissionRequested : false);
 
   const handleSubmitAssignment = (text: string, files: string[]) => {
     addSubmission({
@@ -1174,6 +1181,7 @@ export function StudentAssignment() {
       feedback: "",
       textResponse: text,
       files: files,
+      version: 1,
     });
   };
 
@@ -1188,6 +1196,7 @@ export function StudentAssignment() {
       score,
       quizAnswers: answers,
       feedback: `Auto-graded: ${score}/${assignment.maxScore || 10}`,
+      version: 1,
     });
   };
 
@@ -1202,6 +1211,7 @@ export function StudentAssignment() {
       codeContent: code,
       language: lang,
       feedback: "",
+      version: 1,
     });
   };
 

@@ -33,7 +33,70 @@ export function CreateWorksheetModal({ isOpen, onClose, classId, initialType }: 
 
   const [language, setLanguage] = useState('all');
   const [testCases, setTestCases] = useState<TestCase[]>([{ input: '', output: '' }]);
-  const [materialFiles, setMaterialFiles] = useState<string[]>([]);
+  const [attachmentFiles, setAttachmentFiles] = useState<any[]>([]);
+  const [fileError, setFileError] = useState<string>('');
+
+  const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFileError('');
+    if (!e.target.files) return;
+    
+    const filesArray = Array.from(e.target.files);
+    const validFiles = [];
+    
+    for (const f of filesArray) {
+      // 1. Type validation
+      const validTypes = ['application/pdf', 'image/png', 'image/jpeg', 'image/jpg'];
+      const extension = f.name.split('.').pop()?.toLowerCase();
+      const validExts = ['pdf', 'png', 'jpg', 'jpeg'];
+      
+      if (!validTypes.includes(f.type) && !validExts.includes(extension || '')) {
+        setFileError('Unsupported file type. Please upload a PDF, JPG, JPEG, or PNG file.');
+        return;
+      }
+      
+      // 2. Size validation
+      if (f.size > MAX_FILE_SIZE) {
+        setFileError(`File ${f.name} exceeds the maximum size limit of 10MB.`);
+        return;
+      }
+      
+      // 3. PDF validation
+      if (f.type === 'application/pdf' || extension === 'pdf') {
+        const isValidPdf = await new Promise<boolean>((resolve) => {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const arr = new Uint8Array(e.target?.result as ArrayBuffer).subarray(0, 5);
+            let header = '';
+            for (let i = 0; i < arr.length; i++) {
+              header += String.fromCharCode(arr[i]);
+            }
+            resolve(header === '%PDF-');
+          };
+          reader.onerror = () => resolve(false);
+          reader.readAsArrayBuffer(f.slice(0, 5));
+        });
+        
+        if (!isValidPdf) {
+          setFileError(`File ${f.name} is a corrupted or invalid PDF.`);
+          return;
+        }
+      }
+      
+      validFiles.push(f);
+    }
+    
+    const readFiles = await Promise.all(validFiles.map(f => {
+      return new Promise<any>((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => resolve({ name: f.name, data: ev.target?.result });
+        reader.readAsDataURL(f);
+      });
+    }));
+    
+    setAttachmentFiles(prev => [...prev, ...readFiles]);
+  };
 
   // Reset form when modal opens
   useEffect(() => {
@@ -50,7 +113,8 @@ export function CreateWorksheetModal({ isOpen, onClose, classId, initialType }: 
       setQuestions([{ q: '', options: ['', '', '', ''], answer: 0 }]);
       setLanguage('all');
       setTestCases([{ input: '', output: '' }]);
-      setMaterialFiles([]);
+      setAttachmentFiles([]);
+      setFileError('');
     }
   }, [isOpen, initialType]);
 
@@ -71,7 +135,7 @@ export function CreateWorksheetModal({ isOpen, onClose, classId, initialType }: 
       status: 'Active',
       description: description.trim(),
       maxScore: type === 'Material' ? 0 : maxScore,
-      ...(type === 'Material' && materialFiles.length > 0 ? { files: materialFiles } : {}),
+      ...(attachmentFiles.length > 0 ? { files: attachmentFiles } : {}),
       ...(type === 'Quiz' ? { questions, ...(timeLimit ? { timeLimit: Number(timeLimit) } : {}) } : {}),
       ...(type === 'Coding Assignment' ? { testCases, language } : {}),
       openingDate: openingDate || null
@@ -109,6 +173,33 @@ export function CreateWorksheetModal({ isOpen, onClose, classId, initialType }: 
         <p className="text-xs text-emerald-700 leading-relaxed">
           Students will see these instructions and can submit a text response or attach files (PDF, DOCX, images).
         </p>
+      </div>
+      <div>
+        <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+          Upload Attachments <span className="text-gray-400 font-normal">(optional)</span>
+        </label>
+        <input
+          type="file"
+          multiple
+          onChange={handleFileUpload}
+          className="w-full text-sm text-gray-600 file:mr-4 file:py-2.5 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 transition-colors"
+        />
+        {fileError && <p className="text-sm text-red-600 mt-2">{fileError}</p>}
+        {attachmentFiles.length > 0 && (
+          <div className="mt-3 space-y-2">
+            {attachmentFiles.map((f, i) => (
+              <div key={i} className="flex items-center justify-between bg-emerald-50 px-3 py-2 rounded-lg border border-emerald-100">
+                <span className="text-sm text-emerald-800 flex items-center gap-2 truncate">
+                  <FileText className="w-4 h-4 text-emerald-500 flex-shrink-0" />
+                  {typeof f === 'string' ? f : f.name}
+                </span>
+                <button type="button" onClick={() => setAttachmentFiles(prev => prev.filter((_, idx) => idx !== i))} className="text-emerald-400 hover:text-emerald-600 p-1 flex-shrink-0">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -378,30 +469,19 @@ export function CreateWorksheetModal({ isOpen, onClose, classId, initialType }: 
         <input
           type="file"
           multiple
-          onChange={async (e) => {
-            if (e.target.files) {
-              const filesArray = Array.from(e.target.files);
-              const readFiles = await Promise.all(filesArray.map(f => {
-                return new Promise<any>((resolve) => {
-                  const reader = new FileReader();
-                  reader.onload = (ev) => resolve({ name: f.name, data: ev.target?.result });
-                  reader.readAsDataURL(f);
-                });
-              }));
-              setMaterialFiles(prev => [...prev, ...readFiles]);
-            }
-          }}
+          onChange={handleFileUpload}
           className="w-full text-sm text-gray-600 file:mr-4 file:py-2.5 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-amber-50 file:text-amber-700 hover:file:bg-amber-100 transition-colors"
         />
-        {materialFiles.length > 0 && (
+        {fileError && <p className="text-sm text-red-600 mt-2">{fileError}</p>}
+        {attachmentFiles.length > 0 && (
           <div className="mt-3 space-y-2">
-            {materialFiles.map((f, i) => (
+            {attachmentFiles.map((f, i) => (
               <div key={i} className="flex items-center justify-between bg-amber-50 px-3 py-2 rounded-lg border border-amber-100">
                 <span className="text-sm text-amber-800 flex items-center gap-2 truncate">
                   <FileText className="w-4 h-4 text-amber-500 flex-shrink-0" />
                   {typeof f === 'string' ? f : f.name}
                 </span>
-                <button type="button" onClick={() => setMaterialFiles(prev => prev.filter((_, idx) => idx !== i))} className="text-amber-400 hover:text-amber-600 p-1 flex-shrink-0">
+                <button type="button" onClick={() => setAttachmentFiles(prev => prev.filter((_, idx) => idx !== i))} className="text-amber-400 hover:text-amber-600 p-1 flex-shrink-0">
                   <X className="w-4 h-4" />
                 </button>
               </div>

@@ -12,6 +12,9 @@ interface Props {
 
 export function AssignmentDetailModal({ assignment, onClose, readOnly = false }: Props) {
   const { updateAssignment } = useAppContext();
+  
+  const isPastDue = assignment.dueDate ? new Date(assignment.dueDate) < new Date() : false;
+  const effectiveReadOnly = readOnly || isPastDue;
 
   const [title, setTitle] = useState(assignment.title);
   const [description, setDescription] = useState(assignment.description ?? '');
@@ -24,6 +27,69 @@ export function AssignmentDetailModal({ assignment, onClose, readOnly = false }:
   );
   const [language, setLanguage] = useState(assignment.language ?? 'python');
   const [maxScore, setMaxScore] = useState(assignment.maxScore ?? 100);
+  const [attachmentFiles, setAttachmentFiles] = useState<any[]>(
+    assignment.files ? JSON.parse(JSON.stringify(assignment.files)) : []
+  );
+  const [fileError, setFileError] = useState<string>('');
+
+  const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFileError('');
+    if (!e.target.files) return;
+    
+    const filesArray = Array.from(e.target.files);
+    const validFiles = [];
+    
+    for (const f of filesArray) {
+      const validTypes = ['application/pdf', 'image/png', 'image/jpeg', 'image/jpg'];
+      const extension = f.name.split('.').pop()?.toLowerCase();
+      const validExts = ['pdf', 'png', 'jpg', 'jpeg'];
+      
+      if (!validTypes.includes(f.type) && !validExts.includes(extension || '')) {
+        setFileError('Unsupported file type. Please upload a PDF, JPG, JPEG, or PNG file.');
+        return;
+      }
+      
+      if (f.size > MAX_FILE_SIZE) {
+        setFileError(`File ${f.name} exceeds the maximum size limit of 10MB.`);
+        return;
+      }
+      
+      if (f.type === 'application/pdf' || extension === 'pdf') {
+        const isValidPdf = await new Promise<boolean>((resolve) => {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const arr = new Uint8Array(e.target?.result as ArrayBuffer).subarray(0, 5);
+            let header = '';
+            for (let i = 0; i < arr.length; i++) {
+              header += String.fromCharCode(arr[i]);
+            }
+            resolve(header === '%PDF-');
+          };
+          reader.onerror = () => resolve(false);
+          reader.readAsArrayBuffer(f.slice(0, 5));
+        });
+        
+        if (!isValidPdf) {
+          setFileError(`File ${f.name} is a corrupted or invalid PDF.`);
+          return;
+        }
+      }
+      
+      validFiles.push(f);
+    }
+    
+    const readFiles = await Promise.all(validFiles.map(f => {
+      return new Promise<any>((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => resolve({ name: f.name, data: ev.target?.result });
+        reader.readAsDataURL(f);
+      });
+    }));
+    
+    setAttachmentFiles(prev => [...prev, ...readFiles]);
+  };
 
   const handleSave = () => {
     updateAssignment(assignment.id, {
@@ -33,6 +99,7 @@ export function AssignmentDetailModal({ assignment, onClose, readOnly = false }:
       maxScore,
       ...(assignment.type === 'Quiz' ? { questions } : {}),
       ...(assignment.type === 'Coding Assignment' ? { testCases, language } : {}),
+      files: attachmentFiles
     });
     onClose();
   };
@@ -57,13 +124,25 @@ export function AssignmentDetailModal({ assignment, onClose, readOnly = false }:
             </div>
             <div>
               <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">{assignment.type}</span>
-              <p className="text-sm font-semibold text-gray-800">Edit Details</p>
+              <p className="text-sm font-semibold text-gray-800">
+                {readOnly ? 'View Details' : 'Edit Details'}
+              </p>
             </div>
           </div>
           <button onClick={onClose} className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-full transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
+
+        {/* Warning if editing restricted */}
+        {!readOnly && isPastDue && (
+          <div className="mx-6 mt-4 p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-sm flex items-start gap-2">
+            <div className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 flex-shrink-0" />
+            <p>
+              <span className="font-semibold">Editing Restricted:</span> This assignment has passed its due date. Modifying it is not allowed to prevent corrupting existing submissions.
+            </p>
+          </div>
+        )}
 
         {/* Body */}
         <div className="p-6 overflow-y-auto flex-1 space-y-5">
@@ -75,7 +154,7 @@ export function AssignmentDetailModal({ assignment, onClose, readOnly = false }:
                 type="text"
                 value={title}
                 onChange={e => setTitle(e.target.value)}
-                disabled={readOnly}
+                disabled={effectiveReadOnly}
                 className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 outline-none text-gray-900"
               />
             </div>
@@ -88,7 +167,7 @@ export function AssignmentDetailModal({ assignment, onClose, readOnly = false }:
                   type="date"
                   value={dueDate}
                   onChange={e => setDueDate(e.target.value)}
-                  disabled={readOnly}
+                  disabled={effectiveReadOnly}
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 outline-none text-gray-900"
                 />
               </div>
@@ -103,7 +182,7 @@ export function AssignmentDetailModal({ assignment, onClose, readOnly = false }:
                 type="number"
                 value={maxScore}
                 onChange={e => setMaxScore(Number(e.target.value))}
-                disabled={readOnly}
+                disabled={effectiveReadOnly}
                 className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 outline-none"
               />
             </div>
@@ -119,9 +198,43 @@ export function AssignmentDetailModal({ assignment, onClose, readOnly = false }:
                 rows={6}
                 value={description}
                 onChange={e => setDescription(e.target.value)}
-                disabled={readOnly}
+                disabled={effectiveReadOnly}
                 className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 outline-none resize-none text-gray-800"
               />
+              <div className="mt-4">
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Attachments
+                </label>
+                {!effectiveReadOnly && (
+                  <input
+                    type="file"
+                    multiple
+                    onChange={handleFileUpload}
+                    className="w-full text-sm text-gray-600 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 transition-colors"
+                  />
+                )}
+                {fileError && <p className="text-sm text-red-600 mt-2">{fileError}</p>}
+                {attachmentFiles.length > 0 && (
+                  <div className="mt-3 space-y-2">
+                    {attachmentFiles.map((f, i) => (
+                      <div key={i} className="flex items-center justify-between bg-gray-50 px-3 py-2 rounded-lg border border-gray-200">
+                        <span className="text-sm text-gray-800 flex items-center gap-2 truncate">
+                          <FileText className="w-4 h-4 text-indigo-500 flex-shrink-0" />
+                          {typeof f === 'string' ? f : f.name}
+                        </span>
+                        {!effectiveReadOnly && (
+                          <button type="button" onClick={() => setAttachmentFiles(prev => prev.filter((_, idx) => idx !== i))} className="text-gray-400 hover:text-red-600 p-1 flex-shrink-0">
+                            <X className="w-4 h-4" />
+                          </button>
+                        )}
+                        {effectiveReadOnly && (
+                          <a href={typeof f === 'string' ? f : f.data} download={typeof f === 'string' ? 'attachment' : f.name} className="text-indigo-600 hover:underline text-sm font-medium">Download</a>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
@@ -146,11 +259,11 @@ export function AssignmentDetailModal({ assignment, onClose, readOnly = false }:
                         nq[qi] = { ...nq[qi], q: e.target.value };
                         setQuestions(nq);
                       }}
-                      disabled={readOnly}
+                      disabled={effectiveReadOnly}
                       placeholder="Question text"
                       className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-indigo-500 outline-none text-gray-800"
                     />
-                    {!readOnly && (
+                    {!effectiveReadOnly && (
                       <button
                         type="button"
                         onClick={() => setQuestions(questions.filter((_, i) => i !== qi))}
@@ -167,7 +280,7 @@ export function AssignmentDetailModal({ assignment, onClose, readOnly = false }:
                           type="radio"
                           name={`q-${qi}-ans`}
                           checked={q.answer === oi}
-                          disabled={readOnly}
+                          disabled={effectiveReadOnly}
                           onChange={() => {
                             const nq = [...questions];
                             nq[qi] = { ...nq[qi], answer: oi };
@@ -185,7 +298,7 @@ export function AssignmentDetailModal({ assignment, onClose, readOnly = false }:
                             nq[qi] = { ...nq[qi], options: opts };
                             setQuestions(nq);
                           }}
-                          disabled={readOnly}
+                          disabled={effectiveReadOnly}
                           placeholder={`Option ${oi + 1}`}
                           className={`flex-1 border rounded-lg px-3 py-1.5 text-sm outline-none ${
                             q.answer === oi
@@ -193,7 +306,7 @@ export function AssignmentDetailModal({ assignment, onClose, readOnly = false }:
                               : 'border-gray-300 focus:border-indigo-400'
                           }`}
                         />
-                        {!readOnly && q.options.length > 2 && (
+                        {!effectiveReadOnly && q.options.length > 2 && (
                           <button
                             type="button"
                             onClick={() => {
@@ -209,7 +322,7 @@ export function AssignmentDetailModal({ assignment, onClose, readOnly = false }:
                         )}
                       </div>
                     ))}
-                    {!readOnly && (
+                    {!effectiveReadOnly && (
                       <button
                         type="button"
                         onClick={() => {
@@ -225,7 +338,7 @@ export function AssignmentDetailModal({ assignment, onClose, readOnly = false }:
                   </div>
                 </div>
               ))}
-              {!readOnly && (
+              {!effectiveReadOnly && (
                 <button
                   type="button"
                   onClick={() => setQuestions([...questions, { q: '', options: ['', ''], answer: 0 }])}
@@ -246,7 +359,7 @@ export function AssignmentDetailModal({ assignment, onClose, readOnly = false }:
                   rows={6}
                   value={description}
                   onChange={e => setDescription(e.target.value)}
-                  disabled={readOnly}
+                  disabled={effectiveReadOnly}
                   className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 outline-none resize-none text-gray-800"
                 />
               </div>
@@ -255,6 +368,7 @@ export function AssignmentDetailModal({ assignment, onClose, readOnly = false }:
                 <select
                   value={language}
                   onChange={e => setLanguage(e.target.value)}
+                  disabled={effectiveReadOnly}
                   className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 outline-none"
                 >
                   <option value="all">All Languages</option>
@@ -281,6 +395,7 @@ export function AssignmentDetailModal({ assignment, onClose, readOnly = false }:
                           ntc[i] = { ...ntc[i], input: e.target.value };
                           setTestCases(ntc);
                         }}
+                        disabled={effectiveReadOnly}
                         className="w-full mt-1 border border-gray-300 rounded px-2 py-1.5 text-sm font-mono focus:ring-indigo-500 outline-none"
                       />
                     </div>
@@ -294,25 +409,30 @@ export function AssignmentDetailModal({ assignment, onClose, readOnly = false }:
                           ntc[i] = { ...ntc[i], output: e.target.value };
                           setTestCases(ntc);
                         }}
+                        disabled={effectiveReadOnly}
                         className="w-full mt-1 border border-gray-300 rounded px-2 py-1.5 text-sm font-mono focus:ring-indigo-500 outline-none pr-8"
                       />
-                      <button
-                        type="button"
-                        onClick={() => setTestCases(testCases.filter((_, idx) => idx !== i))}
-                        className="absolute right-1 top-6 p-1 text-gray-400 hover:text-red-500 rounded transition-colors"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      {!effectiveReadOnly && (
+                        <button
+                          type="button"
+                          onClick={() => setTestCases(testCases.filter((_, idx) => idx !== i))}
+                          className="absolute right-1 top-6 p-1 text-gray-400 hover:text-red-500 rounded transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
-                <button
-                  type="button"
-                  onClick={() => setTestCases([...testCases, { input: '', output: '' }])}
-                  className="text-xs text-indigo-600 font-medium hover:underline flex items-center"
-                >
-                  <Plus className="w-3 h-3 mr-1" /> Add Test Case
-                </button>
+                {!effectiveReadOnly && (
+                  <button
+                    type="button"
+                    onClick={() => setTestCases([...testCases, { input: '', output: '' }])}
+                    className="text-xs text-indigo-600 font-medium hover:underline flex items-center"
+                  >
+                    <Plus className="w-3 h-3 mr-1" /> Add Test Case
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -326,7 +446,7 @@ export function AssignmentDetailModal({ assignment, onClose, readOnly = false }:
           >
             Cancel
           </button>
-          {!readOnly && (
+          {!effectiveReadOnly && (
             <button
               onClick={handleSave}
               className="px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg shadow-sm transition-colors flex items-center gap-2"

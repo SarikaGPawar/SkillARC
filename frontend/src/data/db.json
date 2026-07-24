@@ -79,18 +79,6 @@
       ]
     },
     {
-      "id": "a-1784565299689",
-      "subject_id": "sub-hrm613",
-      "faculty_id": "fac-smith",
-      "title": "Assignment 1",
-      "description": "write a short note on software testing",
-      "due_date": "2026-07-20T16:34:59.689Z",
-      "created_at": "2026-07-20T16:34:59.689Z",
-      "updated_at": "2026-07-20T16:34:59.689Z",
-      "max_score": 100,
-      "type": "Assignment"
-    },
-    {
       "id": "a-1784565346019",
       "subject_id": "sub-hrm613",
       "faculty_id": "fac-smith",
@@ -113,6 +101,37 @@
       "updated_at": "2026-07-21T05:12:41.206Z",
       "max_score": 100,
       "type": "Material"
+    },
+    {
+      "id": "a-1784882856097",
+      "subject_id": "sub-hrm613",
+      "faculty_id": "fac-smith",
+      "title": "testing assignment 2",
+      "description": "complete the following assignment",
+      "due_date": "2026-07-31T18:29:00.000Z",
+      "created_at": "2026-07-24T08:47:36.097Z",
+      "updated_at": "2026-07-24T08:47:36.097Z",
+      "max_score": 100,
+      "type": "Assignment"
+    },
+    {
+      "id": "a-1784883214192",
+      "subject_id": "sub-hrm613",
+      "faculty_id": "fac-smith",
+      "title": "testing",
+      "description": "implement the stack features",
+      "due_date": "2026-07-24T08:53:34.192Z",
+      "created_at": "2026-07-24T08:53:34.192Z",
+      "updated_at": "2026-07-24T08:53:34.192Z",
+      "max_score": 100,
+      "type": "Coding Assignment",
+      "language": "java",
+      "testCases": [
+        {
+          "input": "[5,4,3,2,1]",
+          "output": "[5,4,3,2]"
+        }
+      ]
     }
   ],
   "submissions": [
@@ -208,6 +227,43 @@
       "resubmission_history": [],
       "grade": 92,
       "updated_at": "2026-07-21T06:05:39.155Z"
+    },
+    {
+      "id": "sub-1784883446204",
+      "assignment_id": "a-1784883214192",
+      "student_id": "s1",
+      "student_name": "Alex Johnson",
+      "roll_no": "CS101-042",
+      "file_url": "submission.pdf",
+      "submitted_at": "2026-07-24T08:57:26.204Z",
+      "status": "graded",
+      "version": 1,
+      "plagiarism_score": 0,
+      "ai_likelihood": 2,
+      "ai_feedback_suggestions": {
+        "criteria": [
+          {
+            "name": "Criterion 1: L&D Strategy Alignment",
+            "score": "Satisfactory",
+            "comments": "L&D objectives are clearly aligned with business goals."
+          },
+          {
+            "name": "Criterion 2: Methodology & Implementation",
+            "score": "Requires Resubmission",
+            "comments": "Implementation timeline is missing major milestones."
+          },
+          {
+            "name": "Criterion 3: Evaluation & KPI Framework",
+            "score": "Not Yet Satisfactory",
+            "comments": "KPIs are generic and not aligned with L&D objectives."
+          }
+        ],
+        "overall_recommendation": "Requires Resubmission",
+        "draft_feedback": "AI Review Summary: First draft shows good core intent. However, Criterion 2 & 3 need further detail. Recommended score: 45/100. Plagiarism: 0%. AI Likelihood: 2%."
+      },
+      "resubmission_history": [],
+      "grade": 101,
+      "updated_at": "2026-07-24T09:02:20.266Z"
     }
   ],
   "resources": [

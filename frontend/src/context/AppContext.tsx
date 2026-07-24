@@ -162,7 +162,8 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
         maxScore: a.max_score || 100,
         questions: a.questions,
         language: a.language,
-        testCases: a.testCases
+        testCases: a.testCases,
+        files: a.files
       }));
       setAssignments(mappedAssignments);
 
@@ -244,7 +245,8 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
           type: newAssignment.type,
           questions: newAssignment.questions,
           language: newAssignment.language,
-          testCases: newAssignment.testCases
+          testCases: newAssignment.testCases,
+          files: newAssignment.files
         })
       });
       if (res.ok) {
@@ -259,8 +261,17 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     setAssignments(prev => prev.map(a => a.id === id ? { ...a, ...updates } : a));
   };
 
-  const deleteAssignment = (id: string) => {
-    setAssignments(prev => prev.filter(a => a.id !== id));
+  const deleteAssignment = async (id: string) => {
+    try {
+      const res = await fetch(`/api/assignments?id=${id}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) {
+        setAssignments(prev => prev.filter(a => a.id !== id));
+      }
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   const gradeSubmission = async (submissionId: string, score: number, feedback: string, outcome: 'Satisfactory' | 'Not Yet Satisfactory' | 'Requires Resubmission') => {
